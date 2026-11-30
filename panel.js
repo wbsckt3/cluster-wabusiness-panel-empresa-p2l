@@ -1305,6 +1305,19 @@
     };
   }
 
+  /* URL de la landing que el cluster creó con la empresa (repo en GitHub Pages con su p2l-wa.js).
+   * Si no viene guardada y el panel vive en …/company/<id>/, la landing es la raíz de ese mismo sitio. */
+  function landingUrlOf(c) {
+    var u = String((c && c.landingUrl) || '').trim();
+    if (/^https?:\/\//i.test(u)) return u;
+    var m = String(location.pathname || '').match(/^(.*?)\/company\/[a-f\d]{24}/i);
+    if (m && /github\.io$/i.test(location.hostname)) return location.origin + (m[1] || '') + '/';
+    return '';
+  }
+  function landingShort(u) {
+    return String(u || '').replace(/^https?:\/\//i, '').replace(/\/$/, '');
+  }
+
   function companyHeadline(c) {
     var name = (c && c.name) || 'Empresa';
     var plan = (c && c.planSpec && c.planSpec.name) || '';
@@ -2369,7 +2382,9 @@
     var u = c.aiUsage || {};
     var areas = (Array.isArray(c.areas) ? c.areas : []).filter(function (a) { return a && a.active !== false && a.key; });
     var cap = capacityCount(c || {});
+    var landing = landingUrlOf(c);
     var rows = [
+      ['Landing', landing ? '<a href="' + esc(landing) + '" target="_blank" rel="noopener">' + esc(landingShort(landing)) + ' ↗</a>' : '<span class="tg-agent__off">sin landing</span>'],
       ['WhatsApp', conn.displayPhone ? esc(conn.displayPhone) + (sharedInfra() ? ' <small>· compartido de P2L</small>' : '') : '<span class="tg-agent__off">sin conectar</span>'],
       ['Modelo IA', u.model ? esc(u.model) + (u.groqEnabled === false ? ' <small>· sin clave</small>' : '') : '<span class="tg-agent__off">—</span>'],
       ['Áreas', areas.length ? areas.length + ' activa' + (areas.length === 1 ? '' : 's') + ' <small>· ' + esc(areas.map(function (a) { return a.label || a.key; }).slice(0, 3).join(', ')) + '</small>' : 'solo skill base'],
@@ -2386,9 +2401,11 @@
         '<section class="tg-panel tg-board__cluster-note">' +
         '<div class="tg-panel__head"><h2>Configuración del agente</h2><span class="tg-chip">incluida en tu plan</span></div>' +
         agentFactsHtml(c) +
-        '<p class="tg-muted">Tu agente ya está listo: panel publicado, WhatsApp e IA conectados por P2L. ' +
-        'Tú te concentras en tus clientes, tus conversaciones y tu marca.</p>' +
-        upgradeHtml('whatsapp') +
+        '<p class="tg-muted">Listo: panel publicado, WhatsApp e IA conectados por P2L. Tú te concentras en tus clientes y tu marca.</p>' +
+        /* Aviso compacto: la card queda a la altura de las otras tres de la primera línea. */
+        '<p class="tg-upgrade tg-upgrade--compact">Número compartido de P2L: tus clientes ven el nombre de la cuenta de P2L. ' +
+        'Con <strong>Growth</strong>, tu propia SIM y WABA con el nombre de tu empresa. ' +
+        '<a class="tg-upgrade__cta" href="https://www.refactorii.com/whatsapp-ia-bot/#planes" target="_blank" rel="noopener">Ver planes →</a></p>' +
         '</section>'
       );
     }
@@ -2457,7 +2474,11 @@
       '<header class="tg-co__header">' +
       '<h1 class="tg-co__headline">' + companyHeadline(c) + '</h1>' +
       (isEnterprise() ? enterpriseMenuHtml(c) : '') +
-      '<div class="tg-co__nav"><button type="button" class="tg-btn ghost" id="tg-logout">Salir</button></div>' +
+      '<div class="tg-co__nav">' +
+      (landingUrlOf(c)
+        ? '<a class="tg-btn tg-landing-btn" href="' + esc(landingUrlOf(c)) + '" target="_blank" rel="noopener" title="Abre tu landing y prueba tu agente en vivo">Ver mi landing ↗</a>'
+        : '') +
+      '<button type="button" class="tg-btn ghost" id="tg-logout">Salir</button></div>' +
       '</header>' +
       '<p class="tg-err tg-hidden" id="tg-err"></p>' +
       '<p class="tg-note tg-hidden" id="tg-note"></p>' +
