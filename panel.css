@@ -1316,6 +1316,8 @@ html, body {
 .tg-upgrade p { margin: 0 0 8px; line-height: 1.5; }
 .tg-upgrade__cta { font-weight: 700; color: #128c4a; text-decoration: none; }
 .tg-upgrade__cta:hover { text-decoration: underline; }
+.tg-upgrade--compact { margin: 0; padding: 8px 10px; font-size: 0.78rem; line-height: 1.45; }
+.tg-upgrade--compact > strong { display: inline; margin: 0; }
 .tg-skill-area[readonly] { opacity: 0.85; cursor: default; }
 
 /* ── Header con color de fondo en cada card del tablero ───────────────── */
@@ -1338,3 +1340,9 @@ html, body {
 }
 .tg-board .tg-panel > .tg-panel__head:first-child .tg-chip { background: #fff; }
 .tg-board .tg-panel > .tg-panel__head:first-child h2 { font-weight: 700; }
+
+/* «Ver mi landing»: la página que el cluster creó con la empresa, con su agente en vivo */
+.tg-landing-btn { display: inline-flex; align-items: center; gap: 6px; background: #16a34a; border-color: #16a34a; color: #fff; text-decoration: none; font-weight: 700; white-space: nowrap; }
+.tg-landing-btn:hover { background: #15803d; border-color: #15803d; color: #fff; }
+.tg-agent__facts dd a { color: #15803d; font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
+.tg-agent__facts dd a:hover { text-decoration: underline; }
