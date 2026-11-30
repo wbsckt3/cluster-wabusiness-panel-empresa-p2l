@@ -137,12 +137,13 @@ html, body {
 
 .tg-board {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-template-rows: auto minmax(320px, 1fr) auto;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: auto minmax(320px, 1fr);
+  /* 1.ª línea: Marca · Configuración del agente · Consumo de IA · Consumo Geoapify (3 columnas cada una).
+     2.ª línea: Áreas · skills por landing (3) · Conversaciones en vivo (5) · Usuarios en tiempo real (4). */
   grid-template-areas:
-    'brand brand brand ai'
-    'chats chats live  live'
-    'note  note  note  note';
+    'brand brand brand note note note ai ai ai geo geo geo'
+    'areas areas areas chats chats chats chats chats live live live live';
   gap: 10px;
   width: 100%;
   min-height: calc(100vh - 110px);
@@ -233,6 +234,19 @@ html, body {
 .tg-board__wa { grid-area: wa; }
 .tg-board__orch { grid-area: orch; } /* más adelante */
 .tg-board__ai { grid-area: ai; }
+.tg-board__geo { grid-area: geo; }
+.tg-board__areas { grid-area: areas; min-height: 0; }
+/* Configuración del agente: filas de estado */
+.tg-agent__facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; margin: 0 0 10px; font-size: 0.86rem; }
+.tg-agent__facts dt { color: var(--muted); font-weight: 600; }
+.tg-agent__facts dd { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink, #0f172a); font-weight: 600; }
+.tg-agent__facts dd small { color: var(--muted); font-weight: 500; }
+.tg-agent__off { color: #b45309; }
+.tg-board__cluster-note .tg-muted { font-size: 0.8rem; line-height: 1.45; }
+/* Marca en una cuarta parte del ancho: campos en una columna cuando la card es angosta. */
+@media (min-width: 1201px) and (max-width: 1560px) {
+  .tg-board:not(.tg-board--panes) .tg-board__brand .tg-grid--brand { grid-template-columns: 1fr; }
+}
 
 .tg-chats__status {
   display: flex;
@@ -733,9 +747,10 @@ html, body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: auto;
     grid-template-areas:
-      'brand ai'
-      'chats live'
-      'note note';
+      'brand note'
+      'ai geo'
+      'areas chats'
+      'live live';
     min-height: 0;
   }
   .tg-grid--brand { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -748,10 +763,12 @@ html, body {
     grid-template-columns: 1fr;
     grid-template-areas:
       'brand'
+      'note'
       'ai'
+      'geo'
+      'areas'
       'chats'
-      'live'
-      'note';
+      'live';
   }
   .tg-chats__body { grid-template-columns: 1fr; }
   .tg-chats__list { max-height: 160px; border-right: 0; border-bottom: 1px solid var(--line); }
@@ -1273,3 +1290,51 @@ html, body {
 .tg-live__advisor input { max-width: 200px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
 .tg-live__cb { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; font-size: 0.72rem; font-weight: 600; color: #14532d; }
 .tg-live__cb a { padding: 3px 10px; border-radius: 999px; background: #16a34a; color: #fff; text-decoration: none; }
+
+/* ——— Áreas · skills por landing (editor del panel y sección de planes sin tablero) ——— */
+.tg-ared { display: flex; flex-direction: column; gap: 10px; }
+.tg-ared__row { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; background: #fff; }
+.tg-ared__row.is-off { background: #f8fafc; opacity: 0.8; }
+.tg-ared__row--base { border-color: #86efac; background: #f0fdf4; margin: 8px 0; }
+.tg-ared__row p { margin: 4px 0 0; }
+.tg-ared__top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tg-ared__top code { font-size: 0.78rem; background: #f1f5f9; padding: 1px 6px; border-radius: 6px; }
+.tg-ared__top .tg-check { margin-left: auto; }
+.tg-ared__pill { font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #e2e8f0; color: #334155; }
+.tg-ared__pill.is-on { background: #dcfce7; color: #166534; }
+.tg-ared__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.tg-ared__grid .tg-field--wide { grid-column: 1 / -1; }
+.tg-ared__url { display: flex; gap: 6px; }
+.tg-ared__url input { flex: 1 1 auto; min-width: 0; }
+.tg-ared__test { font-size: 0.78rem; }
+.tg-ared__list { margin: 6px 0 0; padding-left: 18px; }
+@media (max-width: 700px) { .tg-ared__grid { grid-template-columns: 1fr; } }
+
+/* Plan Free / Starter: servicios compartidos de P2L y skill base fijo (invitación a mejorar el plan) */
+.tg-upgrade { border: 1px solid rgba(37, 211, 102, 0.35); background: rgba(37, 211, 102, 0.08); border-radius: 12px; padding: 12px 14px; margin: 4px 0 10px; }
+.tg-upgrade > strong { display: block; margin-bottom: 4px; }
+.tg-upgrade p { margin: 0 0 8px; line-height: 1.5; }
+.tg-upgrade__cta { font-weight: 700; color: #128c4a; text-decoration: none; }
+.tg-upgrade__cta:hover { text-decoration: underline; }
+.tg-skill-area[readonly] { opacity: 0.85; cursor: default; }
+
+/* ── Header con color de fondo en cada card del tablero ───────────────── */
+.tg-panel { --hd: #f8fafc; --hd-line: var(--line); }
+.tg-board__brand { --hd: #dcfce7; --hd-line: #86efac; }
+.tg-board__cluster-note { --hd: #e0e7ff; --hd-line: #a5b4fc; }
+.tg-board__ai { --hd: #fef3c7; --hd-line: #fcd34d; }
+.tg-board__geo { --hd: #cffafe; --hd-line: #67e8f9; }
+.tg-board__chats { --hd: #e0f2fe; --hd-line: #7dd3fc; }
+.tg-board__live { --hd: #ede9fe; --hd-line: #c4b5fd; }
+.tg-board__areas { --hd: #fae8ff; --hd-line: #f0abfc; }
+.tg-board .tg-panel > .tg-panel__head:first-child {
+  margin: -14px -14px 6px;
+  padding: 11px 14px;
+  min-height: 48px;
+  box-sizing: border-box;
+  border-radius: 12px 12px 0 0;
+  background: var(--hd);
+  border-bottom: 1px solid var(--hd-line);
+}
+.tg-board .tg-panel > .tg-panel__head:first-child .tg-chip { background: #fff; }
+.tg-board .tg-panel > .tg-panel__head:first-child h2 { font-weight: 700; }
