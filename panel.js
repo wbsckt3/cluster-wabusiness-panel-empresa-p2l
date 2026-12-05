@@ -600,7 +600,8 @@
     try {
       var u = new URL(String(cb.url || ''));
       if (u.protocol !== 'https:' && u.protocol !== 'http:') return '';
-      base = u.origin + u.pathname;
+      // Con la query (p. ej. ?algo=two-sum&code=java del Semantic IDE): el cluster ya quitó lo sensible.
+      base = u.origin + u.pathname + u.search;
     } catch (_) { return ''; }
     return base + '#&togetherjs=' + cb.room + '&p2l-asesor=' + encodeURIComponent(advisorName() || 'Asesor');
   }
