@@ -514,8 +514,9 @@
     return (
       '<section class="tg-panel tg-board__live tg-live">' +
       '<div class="tg-panel__head"><div><h2>Usuarios en tiempo real</h2>' +
-      '<p class="tg-ctx__lead">Visitas a tu landing (las reporta el botón de WhatsApp).</p></div>' +
+      '<p class="tg-ctx__lead">Visitas en tus páginas con p2l-wa.js, separadas por sitio (cada área tiene su panel).</p></div>' +
       '<span class="tg-chats__live" id="tg-live-dot">○ Conectando</span></div>' +
+      '<div class="tg-live__tabs" id="tg-live-tabs" role="tablist" aria-label="Sitios">' + liveTabsHtml() + '</div>' +
       (url
         ? '<p class="tg-live__url">Monitoreando: <a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(url.replace(/^https?:\/\//, '')) + '</a></p>'
         : '<p class="tg-live__url">Sin URL de monitoreo: cuenta cualquier página con tu botón de WhatsApp.</p>') +
@@ -525,6 +526,54 @@
       '</section>'
     );
   }
+
+  /* ——— Un panel por sitio: cada área de la empresa (skill) es un sitio — p. ej. «Onboarding» (refactorii.com) y
+   * «Semantic IDE». El cluster filtra por ?area= ; «Todos» suma todo. ——— */
+  var LIVE_AREA_KEY = 'p2l_panel_live_area';
+  var liveArea = '';
+  try { liveArea = localStorage.getItem(LIVE_AREA_KEY) || ''; } catch (_) { liveArea = ''; }
+  var liveAreaCounts = {};
+  function liveAreaList() {
+    var c = state.company || {};
+    var out = [];
+    var seen = {};
+    (Array.isArray(c.areas) ? c.areas : []).forEach(function (a) {
+      if (!a || !a.key || a.active === false || seen[a.key]) return;
+      seen[a.key] = true;
+      out.push({ key: a.key, label: a.label || a.key });
+    });
+    Object.keys(liveAreaCounts).forEach(function (k) {
+      if (k && !seen[k]) { seen[k] = true; out.push({ key: k, label: k }); }
+    });
+    return out;
+  }
+  function liveAreaLabel(key) {
+    var hit = liveAreaList().filter(function (a) { return a.key === key; })[0];
+    return hit ? hit.label : key;
+  }
+  function liveTabsHtml() {
+    var areas = liveAreaList();
+    if (!areas.length) return '';
+    if (liveArea && !areas.some(function (a) { return a.key === liveArea; })) liveArea = '';
+    var tab = function (key, label) {
+      var n = key ? liveAreaCounts[key] : null;
+      return '<button type="button" role="tab" class="tg-live__tab' + (liveArea === key ? ' is-on' : '') + '" data-live-area="' + esc(key) + '"' +
+        ' aria-selected="' + (liveArea === key) + '">' + esc(label) + (n != null ? ' <b>' + n + '</b>' : '') + '</button>';
+    };
+    return tab('', 'Todos los sitios') + areas.map(function (a) { return tab(a.key, a.label); }).join('');
+  }
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('[data-live-area]') : null;
+    if (!btn) return;
+    liveArea = btn.getAttribute('data-live-area') || '';
+    try { localStorage.setItem(LIVE_AREA_KEY, liveArea); } catch (_) {}
+    var tabs = document.getElementById('tg-live-tabs');
+    if (tabs) tabs.innerHTML = liveTabsHtml();
+    var body = document.getElementById('tg-live-body');
+    if (body) body.innerHTML = '<p class="tg-chats__empty">Cargando visitas…</p>';
+    liveLastSig = '';
+    pollAnalytics();
+  });
 
   function liveAgo(iso) {
     var s = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 1000));
@@ -605,14 +654,21 @@
     } catch (_) { return ''; }
     return base + '#&togetherjs=' + cb.room + '&p2l-asesor=' + encodeURIComponent(advisorName() || 'Asesor');
   }
-  function cobrowseRowHtml(cb) {
+  function cobrowseRowHtml(cb, p) {
     /* Sin Asistencia en línea en el plan no se muestra el link para que el asesor se una. */
     if (!planOn('liveAssist')) return '';
-    if (!cb) return '';
+    if (!cb) {
+      // Solo se puede asistir a quien la pidió (el visitante acepta en su pantalla): se dice claro.
+      return p && p.state !== 'left'
+        ? '<span class="tg-live__nocb">Navegando · aún no pidió Asistencia en línea</span>'
+        : '';
+    }
     var url = cobrowseJoinUrl(cb);
     return (
-      '<span class="tg-live__cb">🖥️ En guía · IA ✓ · ' + (cb.advisor ? 'asesor ✓' : 'sin asesor') +
-      (url ? ' <a href="' + esc(url) + '" target="_blank" rel="noopener">Unirse como asesor</a>' : '') +
+      '<span class="tg-live__cb">🟢 Pidió Asistencia en línea' + (cb.site ? ' en <b>' + esc(cb.site) + '</b>' : '') +
+      ' · IA ✓ · ' + (cb.advisor ? 'asesor ✓' : 'sin asesor') +
+      (url ? ' <a href="' + esc(url) + '" target="_blank" rel="noopener">Unirse como asesor' +
+        (advisorName() ? '' : ' (pon tu nombre arriba)') + ' ↗</a>' : '') +
       '</span>'
     );
   }
@@ -625,7 +681,7 @@
   function liveNowHtml(live) {
     var rows = (live || []).filter(function (p) { return p.state === 'online' || p.state === 'idle' || p.cobrowse; });
     rows.sort(function (a, b) { return (b.cobrowse ? 1 : 0) - (a.cobrowse ? 1 : 0); });
-    if (!rows.length) return '<p class="tg-live__none">Nadie en la landing en este momento.</p>';
+    if (!rows.length) return '<p class="tg-live__none">Nadie en ' + esc(liveArea ? liveAreaLabel(liveArea) : 'tus páginas') + ' en este momento.</p>';
     return (
       '<ul class="tg-live__now">' +
       rows.slice(0, 12).map(function (p) {
@@ -636,8 +692,9 @@
           '<span class="tg-live__who"><strong>Visitante ' + esc(String(p.visitor || '').slice(0, 6)) +
           ' <em class="tg-live__badge is-' + esc(p.state) + '">' + esc(LIVE_STATE[p.state] || p.state) + '</em></strong>' +
           '<small>' + esc(liveCountryName(p.country)) + ' · ' + esc(LIVE_DEVICE[p.device] || p.device || '') +
+          (p.area && !liveArea ? ' · <b>' + esc(liveAreaLabel(p.area)) + '</b>' : '') +
           ' · viendo <code>' + esc(p.path || '/') + '</code> · ' + esc(liveAgo(p.at)) + '</small>' +
-          cobrowseRowHtml(p.cobrowse) + '</span>' +
+          cobrowseRowHtml(p.cobrowse, p) + '</span>' +
           '</li>'
         );
       }).join('') +
@@ -659,6 +716,13 @@
     if (sig && sig === liveLastSig && Date.now() - liveLastAt < 30000 && body.querySelector('.tg-live__tiles')) return;
     liveLastSig = sig;
     liveLastAt = Date.now();
+    // Conteo de visitas por sitio (7 días) para las pestañas: llega completo en «Todos los sitios».
+    if (!liveArea && d && Array.isArray(d.areas)) {
+      liveAreaCounts = {};
+      d.areas.forEach(function (r) { if (r && r.value) liveAreaCounts[r.value] = r.count; });
+    }
+    var tabsEl = document.getElementById('tg-live-tabs');
+    if (tabsEl) tabsEl.innerHTML = liveTabsHtml();
     if (dot) {
       dot.textContent = '● En vivo';
       dot.classList.add('is-on');
@@ -717,7 +781,7 @@
       (facets ? '<div class="tg-live__facets">' + facets + '</div>' : '') +
       '<div class="tg-live__split">' +
       '<div class="tg-live__col">' +
-      '<h3 class="tg-live__h">Ahora en la landing <span class="tg-live__count">' + nowRows.length + '</span></h3>' +
+      '<h3 class="tg-live__h">Ahora en ' + esc(liveArea ? liveAreaLabel(liveArea) : 'tus páginas') + ' <span class="tg-live__count">' + nowRows.length + '</span></h3>' +
       liveNowHtml(d && d.live) +
       '</div>' +
       '<div class="tg-live__col">' +
@@ -730,8 +794,12 @@
 
   function pollAnalytics() {
     if (!state.token || !document.getElementById('tg-live-body')) return;
-    api('/public/portal/analytics')
-      .then(renderAnalytics)
+    var asked = liveArea;
+    api('/public/portal/analytics' + (asked ? '?area=' + encodeURIComponent(asked) : ''))
+      .then(function (d) {
+        if (asked !== liveArea) return; // cambió de pestaña mientras llegaba
+        renderAnalytics(d);
+      })
       .catch(function () {
         var dot = document.getElementById('tg-live-dot');
         if (dot) {
