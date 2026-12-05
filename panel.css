@@ -1346,3 +1346,14 @@ html, body {
 .tg-landing-btn:hover { background: #15803d; border-color: #15803d; color: #fff; }
 .tg-agent__facts dd a { color: #15803d; font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
 .tg-agent__facts dd a:hover { text-decoration: underline; }
+
+/* Usuarios en tiempo real: un panel por sitio (área) y estado de la Asistencia en línea por visitante */
+.tg-live__tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 4px; }
+.tg-live__tabs:empty { display: none; }
+.tg-live__tab { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 1px solid var(--line, #e2e8f0); border-radius: 999px; background: #fff; color: #334155; font: 600 0.78rem/1.2 inherit; cursor: pointer; }
+.tg-live__tab b { padding: 1px 7px; border-radius: 999px; background: #f1f5f9; color: #475569; font-size: 0.7rem; }
+.tg-live__tab.is-on { background: #16a34a; border-color: #16a34a; color: #fff; }
+.tg-live__tab.is-on b { background: rgb(255 255 255 / .25); color: #fff; }
+.tg-live__nocb { display: block; margin-top: 4px; font-size: 0.72rem; color: var(--muted, #64748b); }
+.tg-live__cb { padding: 6px 8px; border-radius: 10px; background: #f0fdf4; border: 1px solid #bbf7d0; }
+.tg-live__cb a { font-weight: 700; }
